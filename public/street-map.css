@@ -1,0 +1,142 @@
+@import url('/vendor/leaflet/leaflet.css');
+
+/* 街区地图：与系统视觉语言对齐 —— 中性灰底图、系统蓝点位、白色描边、圆角胶囊标签。 */
+
+.street-map, .street-surface {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.street-map[hidden], .street-offline[hidden] { display: none; }
+.street-surface.leaflet-container { background: #ececee; font-family: inherit; }
+/* 底图压成低饱和：OSM 的绿地和道路配色太抢，会把上面的点位盖住。
+   但「低饱和」不等于「低对比」——上一版 saturate(.28) contrast(.96) 把海陆的
+   明度差也一起压掉了，世界视图下陆地与海洋只有 1.07:1，等于一张空白灰纸。
+   现在保住色相的去饱和，同时把对比提上来，让海岸线重新可见。 */
+.street-surface .leaflet-tile-pane { filter: saturate(.34) contrast(1.11) brightness(1.005); }
+.street-map.placing .leaflet-container,
+.street-map.placing .leaflet-interactive { cursor: crosshair; }
+.street-surface .leaflet-control-attribution {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--glass-3);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  color: #6e6e73;
+  font-size: 10px;
+  letter-spacing: 0;
+  box-shadow: var(--specular), var(--glass-edge), 0 1px 3px rgba(0, 0, 0, .06);
+}
+.street-surface .leaflet-control-attribution a { color: #515154; }
+.street-offline {
+  position: absolute;
+  z-index: 1;
+  top: 56px;
+  left: 12px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--glass-3);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), var(--glass-edge), var(--glass-shadow);
+  color: #b25000;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+.street-marker-content {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--pin-size);
+  height: var(--pin-size);
+}
+.street-pin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-fill);
+  color: #fff;
+  box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(0, 0, 0, .20), 0 4px 10px -3px rgba(0, 0, 0, .16);
+  transition: transform .16s ease-out, box-shadow .16s ease-out;
+}
+.street-marker:hover .street-pin {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .22),
+              0 0 0 5px rgba(0, 113, 227, .16);
+}
+.street-pin--cluster {
+  width: var(--pin-size);
+  height: var(--pin-size);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 6px rgba(0, 113, 227, .18), 0 1px 4px rgba(0, 0, 0, .2);
+}
+.street-pin--factory > span {
+  width: 9px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-top-width: 3px;
+}
+.street-pin--project, .street-pin--person, .street-pin--member { background: #3a3a3c; }
+.street-pin--project > span { width: 7px; height: 7px; border: 1.5px solid currentColor; }
+.street-pin--person > span, .street-pin--member > span {
+  position: relative;
+  align-self: start;
+  width: 5px;
+  height: 5px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: #fff;
+}
+.street-pin--person > span::after, .street-pin--member > span::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: -2px;
+  width: 9px;
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: #fff;
+}
+/* 我的位置：小蓝点 + 光晕，和系统定位一致 */
+.street-pin--origin {
+  width: 14px;
+  height: 14px;
+  background: #0071e3;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 9px rgba(0, 113, 227, .18), 0 1px 4px rgba(0, 0, 0, .2);
+}
+.street-marker-label {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 5px);
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  color: #1d1d1f;
+  background: var(--glass-3);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), var(--glass-edge), 0 2px 6px rgba(0, 0, 0, .10), 0 10px 24px -8px rgba(0, 0, 0, .18);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.street-marker:hover .street-marker-label,
+.street-marker:focus-visible .street-marker-label,
+.street-marker-content.is-active .street-marker-label { opacity: 1; }
+.street-marker:focus-visible { outline: 2px solid #1d1d1f; outline-offset: 3px; border-radius: 50%; }
+.street-marker-content.is-active .street-pin { outline: 2px solid #0062c4; outline-offset: 2px; }

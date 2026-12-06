@@ -1,0 +1,7 @@
+/.local/
+/node_modules/
+/output/
+/.codebuddy/
+skills-lock.json
+.DS_Store
+*.log

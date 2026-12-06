@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5f7">
+  <title>厂集 · 全球产业地图</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/globe.css">
+  <link rel="stylesheet" href="/street-map.css">
+  <link rel="stylesheet" href="/progressive-disclosure.css">
+  <link rel="stylesheet" href="/visits.css">
+  <link rel="stylesheet" href="/messages.css">
+  <link rel="stylesheet" href="/procurements.css">
+  <link rel="stylesheet" href="/buyer-demo.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/" aria-label="厂集"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 16.5V7.5l8-4.5 8 4.5v9l-8 4.5-8-4.5Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9m-4-6 8-4.5"/></svg></span><span id="brand-name">厂集</span></a>
+      <nav id="main-nav" aria-label="主导航">
+        <button data-view="collaboration" class="nav-item is-active"></button>
+        <button data-view="opportunities" class="nav-item"></button>
+        <button data-view="factories" class="nav-item"></button>
+        <button data-view="people" class="nav-item"></button>
+        <button id="visit-open" class="nav-item visit-open" type="button" aria-haspopup="dialog"></button>
+      </nav>
+      <div class="header-actions">
+        <button id="procurements-open" class="secondary" type="button" aria-haspopup="dialog"></button>
+        <button id="messages-open" class="secondary" type="button" aria-haspopup="dialog"></button>
+        <button id="buyer-demo-open" class="secondary buyer-demo-open" type="button" aria-haspopup="dialog"></button>
+        <button id="language-toggle" class="quiet language-toggle">EN</button>
+        <button id="publish-open" class="primary"></button>
+        <details id="account-menu" class="account-menu">
+          <summary id="account-toggle" aria-label="更多操作">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+          </summary>
+          <div class="account-panel">
+            <button id="favorites-toggle" class="quiet" aria-pressed="false"></button>
+            <button id="profile-open" class="quiet"></button>
+            <button id="reset" class="quiet"></button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+  <main class="shell map-shell">
+    <div class="workspace">
+      <section class="sidebar" aria-label="搜索与结果">
+        <div class="sidebar-heading">
+          <h1 id="page-heading">全球产业地图</h1>
+        </div>
+        <div id="directory-controls" class="search-area">
+          <div class="result-search">
+            <label class="search">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.3"/><path d="m15.5 15.5 4 4"/></svg>
+              <input id="query" type="search">
+            </label>
+            <details id="category-menu" class="category-menu">
+              <summary id="category-toggle">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M7 12h10m-7 5h4"/><circle cx="9" cy="7" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/></svg>
+                <span id="category-label"></span>
+              </summary>
+              <div id="filters" class="filters" aria-label="分类筛选"></div>
+            </details>
+          </div>
+          <div id="industry-picker" class="industry-picker"></div>
+          <div id="outsourcing-filters" class="industry-picker" hidden></div>
+          <div id="company-scope" class="company-scope" hidden></div>
+          <label id="talent-market" class="collaborator-city" hidden>
+            <span id="talent-market-label"></span><select id="talent-scope"></select>
+          </label>
+        </div>
+        <div id="directory-heading" class="list-head">
+          <div><h2 id="list-heading"></h2><span id="map-area"></span></div>
+          <span id="result-count" aria-live="polite"></span>
+        </div>
+        <div id="results" class="results" aria-labelledby="list-heading"><p class="empty">正在加载示例…</p></div>
+        <section id="collaboration" class="collaboration" hidden aria-labelledby="page-heading">
+          <label class="collaborator-city"><span id="collaborator-city-label"></span><select id="collaborator-city"></select></label>
+          <details id="match-disclosure" class="match-disclosure">
+            <summary id="match-toggle"></summary>
+            <form id="match-form" class="match-form" novalidate>
+              <label id="match-title" for="match-request"></label>
+              <textarea id="match-request" rows="3" maxlength="500" required></textarea>
+              <p id="match-error" class="form-error" role="alert" hidden></p>
+              <div id="match-examples" class="match-examples"></div>
+              <button id="match-submit" class="primary" type="submit"></button>
+            </form>
+          </details>
+          <div id="match-results" class="match-results" aria-live="polite"></div>
+        </section>
+      </section>
+      <section class="map industry-map" id="industry-map" aria-label="全球产业地图">
+        <div id="street-map" class="street-map" aria-label="街区地图" hidden></div>
+        <div id="map-body" class="map-body" hidden>
+          <div id="world" class="world">
+            <canvas id="basemap" width="1250" height="920" aria-hidden="true"></canvas>
+            <div id="markers"></div>
+          </div>
+        </div>
+        <div class="map-top">
+          <div class="geo-search">
+            <form id="place-search" class="search" role="search">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.3"/><path d="m15.5 15.5 4 4"/></svg>
+              <input id="place-query" type="search" autocomplete="off" aria-controls="place-results">
+              <button id="place-submit" type="submit" aria-label="搜索地点"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+            </form>
+            <div id="place-results" class="place-results" hidden></div>
+          </div>
+          <button id="search-area" class="map-chip" type="button" hidden></button>
+          <div id="location-controls" class="location-controls"></div>
+        </div>
+        <div id="street-controls" class="map-controls" aria-label="街区地图控制">
+          <button id="zoom-in" aria-label="放大地图">＋</button>
+          <button id="zoom-out" aria-label="缩小地图">−</button>
+          <button id="device-location" aria-label="定位我">◎</button>
+        </div>
+        <div id="globe-controls" class="map-controls" aria-label="地球控制" hidden>
+          <button id="globe-zoom-in" aria-label="放大地图">＋</button>
+          <button id="globe-zoom-out" aria-label="缩小地图">−</button>
+          <button id="globe-recenter" aria-label="恢复地图视野">◎</button>
+        </div>
+        <div class="map-guide">
+          <div id="map-breadcrumb" class="map-breadcrumb" role="navigation"></div>
+          <div id="map-legend" class="map-legend" aria-label="图例"></div>
+        </div>
+        <div id="map-coords" class="map-coords" aria-hidden="true"></div>
+      </section>
+    </div>
+    <div id="placement-panel" class="placement-panel" aria-live="polite" hidden>
+      <div><strong id="placement-title"></strong><p id="placement-instructions"></p></div>
+      <button id="placement-cancel" class="secondary" type="button"></button>
+    </div>
+  </main>
+  <dialog id="detail" class="dialog drawer" aria-label="详情"></dialog>
+  <dialog id="edit" class="dialog editor" aria-label="编辑"></dialog>
+  <dialog id="media" class="dialog media" aria-label="视频预览"></dialog>
+  <dialog id="brief" class="dialog editor" aria-label="合作简报"></dialog>
+  <dialog id="visits" class="dialog visits-dialog" aria-label="探访计划"></dialog>
+  <dialog id="messages-center" class="dialog messages-center" aria-label="消息"></dialog>
+  <dialog id="quick-chat" class="dialog quick-chat" aria-label="问一句"></dialog>
+  <dialog id="demo-picker" class="dialog demo-picker" aria-label="选择演示"></dialog>
+  <dialog id="procurements" class="dialog procurements-dialog" aria-label="采购清单"></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

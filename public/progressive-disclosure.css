@@ -1,0 +1,47 @@
+.factory-intro {
+  display: grid;
+  gap: 4px;
+}
+
+.factory-section {
+  border-top: 1px solid var(--rule-soft, rgba(60, 60, 67, .09));
+}
+
+.factory-section summary {
+  cursor: pointer;
+  padding-block: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.factory-section-body {
+  display: grid;
+  gap: 9px;
+  padding-bottom: 4px;
+}
+
+.factory-section .chat {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.factory-actions .form-error {
+  flex-basis: 100%;
+}
+
+.match-result-head {
+  flex-wrap: wrap;
+}
+
+.submitted-request {
+  border-left: 2px solid var(--rule, rgba(60, 60, 67, .16));
+  color: var(--ink-2, #515154);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  padding-inline-start: 8px;
+}
+
+/* 坐标读数原来只在「放置点位」时才显示，等于把一个制图签名藏了起来。
+   现在按内容显示：有读数就出现，空了就收起（`.map-coords:empty` 已处理）。 */

@@ -1,0 +1,1318 @@
+/* 厂集 · 系统级视觉语言
+   方向：把界面做成系统自带的工具，而不是一张印刷品。
+   规则：系统字体；中性灰底 + 白色面；连续圆角；层级靠阴影和材质，不靠 1px 硬线；
+        唯一强调色是系统蓝；等宽字体只留给真正需要对齐的数字（经纬度）。 */
+
+:root {
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue",
+          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* 面与底 */
+  --paper: #f5f5f7;
+  --sheet: #ffffff;
+  --sheet-2: #fafafc;
+  --ink: #1d1d1f;
+  --ink-2: #515154;
+  --ink-3: #86868b;
+
+  /* 分隔线：只做「几乎看不见的一根」，不参与构图 */
+  --rule: rgba(60, 60, 67, .16);
+  --rule-soft: rgba(60, 60, 67, .09);
+
+  /* 唯一强调色 + 它的浅底 */
+  --rust: #0071e3;
+  --rust-pale: rgba(0, 113, 227, .10);
+  --forest: #3a3a3c;
+  --slate: #6e6e73;
+
+  /* 控件填充与投影 */
+  --fill: rgba(120, 120, 128, .12);
+  --fill-2: rgba(120, 120, 128, .07);
+  --shadow-1: 0 0 0 .5px rgba(0, 0, 0, .04), 0 1px 3px rgba(0, 0, 0, .05), 0 8px 24px rgba(0, 0, 0, .06);
+  --shadow-2: 0 0 0 .5px rgba(0, 0, 0, .05), 0 8px 16px rgba(0, 0, 0, .08), 0 24px 48px rgba(0, 0, 0, .14);
+
+  /* ---- 材质 ---- */
+  /* 玻璃只有三档厚度。参数固定，不按位置各调一套——否则同一屏里的玻璃
+     会呈现出不同的「远近」，读起来像随手贴的。 */
+  --blur: saturate(200%) blur(28px);
+  --glass: rgba(255, 255, 255, .56);      /* 薄：浮在彩色内容上，底下的形状要透出来 */
+  --glass-2: rgba(255, 255, 255, .72);    /* 中：浮层默认，字要读得清 */
+  --glass-3: rgba(255, 255, 255, .90);    /* 厚：菜单、结果列表，几乎不透明 */
+  /* 镜面线：玻璃之所以像玻璃，靠的是上沿那 1px 高光，不是模糊本身。 */
+  --specular: inset 0 1px 0 rgba(255, 255, 255, .94);
+  --specular-2: inset 0 -1px 0 rgba(255, 255, 255, .55);
+  /* 玻璃的边框不能用实线，用「半透明白 + 极淡黑」夹出一圈。 */
+  --glass-edge: 0 0 0 .5px rgba(0, 0, 0, .055), 0 0 0 1px rgba(255, 255, 255, .55);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 10px 30px -8px rgba(0, 0, 0, .16);
+  /* 抬升：接触影 + 环境影分开给，只有接触影是硬的。 */
+  --lift-1: 0 0 0 .5px rgba(0, 0, 0, .045), 0 1px 2px rgba(0, 0, 0, .05), 0 6px 16px -4px rgba(0, 0, 0, .10);
+  --lift-2: 0 0 0 .5px rgba(0, 0, 0, .05), 0 2px 5px rgba(0, 0, 0, .07), 0 18px 44px -12px rgba(0, 0, 0, .18);
+  /* 强调色的实心面。原来是「蓝→更亮的蓝」渐变，那属于色相渐变，
+     会在小控件上显出塑料感。实色 + 各控件自带的上沿 1px 高光就够了。 */
+  --accent-fill: #0071e3;
+
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 18px;
+
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; min-width: 320px; min-height: 100svh;
+  /* 中文按字断行，默认规则会把「。」「，」「」」留在行首。strict 禁止行首出现
+     句读、后引号、后括号，也禁止行尾出现前引号、前括号。拉丁文不受影响。 */
+  line-break: strict;
+  /* 只有一束自上而下的白光，不带色相。原来是两蓝一灰三团色斑，会把整页四角
+     染上偏色，读起来像蒙了层雾。白光同样给玻璃折射的东西，但它是光，不是颜色。 */
+  background:
+    radial-gradient(1240px 640px at 50% -14%, rgba(255, 255, 255, .92), transparent 72%),
+    var(--paper);
+  background-attachment: fixed;
+}
+/* 极细的颗粒。0.5px 的噪点在 Retina 上才看得见，作用是打散大面积纯色——
+   不是为了「有质感」，是为了让渐变不出现色带。
+   z-index: -1 让它落在 body 背景之上、所有内容之下（CSS 2.1 绘制顺序第 2 步），
+   不能给 0，否则会盖住文字。 */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  opacity: .022;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; }
+a { color: inherit; }
+img { display: block; width: 100%; object-fit: cover; }
+h1, h2, h3, p { margin: 0; }
+[hidden] { display: none !important; }
+button:disabled { opacity: .38; cursor: default; }
+button:not(:disabled), a { -webkit-tap-highlight-color: transparent; }
+/* 焦点环用不透明强调色：半透明蓝合成后只有 1.94:1，键盘用户看不见自己在哪。
+   不透明 #0071e3 对白底 4.70:1，过 WCAG 2.2 对焦点指示的 3:1。
+   只动 outline、不动 box-shadow —— 组件自己的投影（玻璃边、按钮的凸起）
+   在聚焦时不应该消失，否则聚焦看起来像「按钮被按平了」。 */
+button:focus-visible, a:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+::selection { background: rgba(0, 113, 227, .22); color: var(--ink); }
+
+/* ---------- 通用小件 ---------- */
+
+.shell { width: min(1620px, calc(100% - 40px)); margin: 0 auto; }
+.map-shell { padding-top: 14px; }
+
+/* 按钮：填充式，无边框，圆角 8，字重 500 */
+.quiet, .primary, .secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; padding: 0 13px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+  border: 0;
+  border-radius: var(--r-s);
+}
+.quiet { color: var(--ink-2); }
+.quiet:hover, .quiet[aria-pressed='true'] { background: var(--fill); color: var(--ink); }
+/* 主按钮：实色 + 上沿高光 + 中性接触影。
+   不再用蓝色渐变和蓝色外发光——彩色阴影会把按钮从页面里「抠」出来，
+   读起来像发光的网页元素。实色 + 一条 1px 镜面线已经足够立起来。 */
+.primary {
+  background: var(--rust); color: #fff;
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .30), inset 0 -1px 0 rgba(0, 0, 0, .12),
+              0 1px 2px rgba(0, 0, 0, .12), 0 4px 10px -4px rgba(0, 0, 0, .16);
+  transition: background 120ms ease, box-shadow 120ms ease;
+}
+.primary:hover:not(:disabled) {
+  background: #0068d6;
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .34), inset 0 -1px 0 rgba(0, 0, 0, .12),
+              0 2px 4px rgba(0, 0, 0, .14), 0 8px 18px -6px rgba(0, 0, 0, .20);
+}
+/* 次按钮：白色微凸 + 发丝边。用「白面 + 极淡黑边」而不是灰底，
+   因为它常落在灰底面板上，灰底按钮会糊进背景。 */
+.secondary {
+  color: var(--ink);
+  background: linear-gradient(to bottom, #fff, #f7f7f9);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .075), inset 0 .5px 0 #fff, 0 1px 2px rgba(0, 0, 0, .05);
+  transition: background 120ms ease, box-shadow 120ms ease;
+}
+.secondary:hover:not(:disabled) {
+  background: linear-gradient(to bottom, #fff, #f0f0f3);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .095), inset 0 .5px 0 #fff, 0 2px 6px rgba(0, 0, 0, .08);
+}
+
+/* ---------- 顶栏 ---------- */
+
+/* 顶栏是全站最厚的一块玻璃：28px 模糊 + 200% 饱和，内容从下面掠过时会被「吸色」。
+   上沿 1px 高光 + 下沿一根发丝，边框不再用 border（border 会跟着圆角一起被裁）。 */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, .84), rgba(255, 255, 255, .62));
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), 0 .5px 0 rgba(60, 60, 67, .13);
+}
+.topbar-inner { height: 52px; display: flex; align-items: center; gap: 20px; }
+
+.brand {
+  display: flex; align-items: center; gap: 8px;
+  text-decoration: none; white-space: nowrap;
+  font-size: 15px; font-weight: 600;
+}
+.brand-icon {
+  display: grid; place-items: center;
+  width: 24px; height: 24px;
+  border-radius: 7px;
+  background: var(--rust); color: #fff;
+}
+.brand-icon svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 主导航做成系统分段控件：轨道是「凹进去的」（inset 影），滑块是「凸出来的」（渐变 + 投影）。
+   这一凹一凸是分段控件全部的立体感来源，少了任何一个就退化成两个色块。 */
+nav {
+  display: flex; align-self: center; gap: 2px;
+  padding: 2px;
+  background: rgba(120, 120, 128, .105);
+  border-radius: 9px;
+  box-shadow: inset 0 1px 2.5px rgba(0, 0, 0, .055), inset 0 0 0 .5px rgba(0, 0, 0, .025);
+}
+.nav-item {
+  position: relative;
+  padding: 5px 12px;
+  border-radius: 7px;
+  color: var(--ink-2); font-size: 13px; font-weight: 400; white-space: nowrap;
+  transition: background 120ms ease, color 120ms ease, box-shadow 160ms ease;
+}
+.nav-item:hover { color: var(--ink); }
+.nav-item.is-active {
+  color: var(--ink); font-weight: 500;
+  background: linear-gradient(to bottom, #fff, #fafafc);
+  box-shadow: 0 .5px 0 rgba(0, 0, 0, .035), 0 1px 2.5px rgba(0, 0, 0, .09),
+              0 3px 8px -2px rgba(0, 0, 0, .06), inset 0 .5px 0 #fff;
+}
+.nav-item.is-active::after { display: none; }
+/* 「探访行程」不是一个视图，点开是弹窗。其余四个导航项都换页，只有它不换，
+   所以在文字后补一个很小的下拉记号，先把「会弹出东西」这件事说在前面。 */
+.nav-item.visit-open::after {
+  content: '▾';
+  margin-left: 4px;
+  font-size: 9px;
+  vertical-align: 1px;
+  opacity: .55;
+}
+
+.header-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.language-toggle { font-size: 12px; font-weight: 500; letter-spacing: 0; }
+
+.account-menu, .category-menu { position: relative; }
+.account-menu summary, .category-menu summary {
+  list-style: none; user-select: none; cursor: pointer;
+}
+.account-menu summary::-webkit-details-marker, .category-menu summary::-webkit-details-marker { display: none; }
+
+#account-toggle, #category-toggle {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  border: 0; border-radius: var(--r-s);
+  color: var(--ink-2);
+  background: linear-gradient(to bottom, rgba(255, 255, 255, .92), rgba(246, 246, 249, .88));
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .07), inset 0 .5px 0 #fff, 0 1px 2px rgba(0, 0, 0, .05);
+  transition: background 120ms ease, box-shadow 120ms ease;
+}
+#account-toggle { width: 32px; height: 32px; }
+#account-toggle svg { width: 16px; height: 16px; stroke: none; }
+#category-toggle { height: 32px; padding-inline: 9px; font-size: 12px; white-space: nowrap; }
+#category-toggle svg, .search svg {
+  width: 15px; height: 15px; flex: none;
+  stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+}
+#category-toggle.is-filtered { background: var(--rust-pale); color: #0062c4; }
+.account-menu[open] #account-toggle, .category-menu[open] #category-toggle { background: rgba(120, 120, 128, .18); }
+
+.account-panel, .category-menu .filters {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 12;
+  width: max-content; min-width: 148px;
+  padding: 5px;
+  display: grid; gap: 1px;
+  border-radius: var(--r-m);
+  background: var(--glass-3);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), var(--glass-edge), var(--glass-shadow);
+}
+.account-panel button, .category-menu .filter { display: block; width: 100%; text-align: left; }
+.category-menu .filter {
+  padding: 6px 9px; border-radius: 6px;
+  background: transparent; border: 0; font-size: 13px;
+}
+.category-menu .filter[aria-pressed='true'] { background: var(--rust-pale); color: #0062c4; font-weight: 500; }
+.category-menu .filter:hover { background: var(--fill-2); color: var(--ink); outline: 0; }
+
+/* ---------- 主工作区 ---------- */
+
+/* 工作区是一块浮起来的板：接触影（硬、小）+ 环境影（软、大）分两层给，
+   合成一个 box-shadow 会得到「贴纸」而不是「浮板」。 */
+.workspace {
+  display: grid;
+  grid-template-columns: clamp(310px, 27%, 380px) minmax(0, 1fr);
+  height: clamp(520px, calc(100svh - 92px), 1020px);
+  margin-bottom: 22px;
+  border-radius: var(--r-l);
+  background: linear-gradient(to bottom, #fff, #fdfdff 46%, #fbfbfd);
+  box-shadow:
+    0 0 0 .5px rgba(0, 0, 0, .055),
+    0 1px 2px rgba(0, 0, 0, .045),
+    0 14px 30px -10px rgba(0, 0, 0, .09),
+    0 40px 80px -32px rgba(0, 0, 0, .12),
+    inset 0 1px 0 #fff;
+  overflow: hidden;
+}
+
+/* 侧栏比正文暗一档，形成材质分层（Finder 侧栏的做法）：
+   不是加边框分家，是让两块面本身不在同一个深度上。 */
+.sidebar {
+  order: 0; min-height: 0;
+  display: flex; flex-direction: column;
+  background: linear-gradient(to bottom, rgba(250, 250, 252, .96), rgba(247, 247, 250, .96));
+  box-shadow: inset -1px 0 0 rgba(60, 60, 67, .07), inset -.5px 0 0 rgba(255, 255, 255, .8);
+}
+
+.sidebar-heading {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  padding: 18px 16px 10px;
+}
+.sidebar-heading h1 {
+  font-size: clamp(19px, 1.7vw, 22px);
+  font-weight: 600; letter-spacing: -.022em; line-height: 1.25;
+}
+
+/* 搜索区 */
+.search-area { padding: 0 16px; }
+.result-search { display: flex; gap: 6px; }
+/* 输入框是「刻进去的」：inset 影 + 上深下浅的极淡渐变，和按钮的凸起正好相反。
+   聚焦时整块翻成白色并抬起，这一下翻转比加一圈蓝边更像系统原生。 */
+.search {
+  display: flex; align-items: center; gap: 6px;
+  flex: 1; min-width: 0; height: 32px; padding: 0 9px;
+  border: 0;
+  border-radius: var(--r-s);
+  color: var(--ink-3);
+  background: linear-gradient(to bottom, rgba(120, 120, 128, .10), rgba(120, 120, 128, .055));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .055), inset 0 0 0 .5px rgba(0, 0, 0, .035);
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+.search:focus-within {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--rust), 0 0 0 4px rgba(0, 113, 227, .16), 0 1px 2px rgba(0, 0, 0, .05);
+}
+.search input { width: 100%; border: 0; background: transparent; font-size: 13px; outline: 0; }
+.search input::placeholder { color: var(--ink-3); }
+
+.industry-picker { display: flex; gap: 6px; padding: 9px 0 0; overflow-x: auto; scrollbar-width: none; }
+.industry-picker::-webkit-scrollbar { display: none; }
+/* 筛选胶囊：白面微凸，选中翻成蓝。两种胶囊（行业 / 市场）共用同一套外观——
+   之前一个实蓝一个浅蓝，同一个「被选中」有两种画法，是最容易被察觉的不一致。 */
+.industry-button {
+  flex: 0 0 auto; padding: 4px 11px;
+  font-size: 12px; color: var(--ink-2);
+  border: 0; border-radius: 999px;
+  background: linear-gradient(to bottom, #fff, #f7f7f9);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .07), inset 0 .5px 0 #fff, 0 1px 1.5px rgba(0, 0, 0, .045);
+  transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+.industry-button:hover { color: var(--ink); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .09), inset 0 .5px 0 #fff, 0 2px 5px rgba(0, 0, 0, .08); }
+.industry-button[aria-pressed='true'] {
+  color: #fff; font-weight: 500;
+  background: var(--accent-fill);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .30), 0 1px 2px rgba(0, 0, 0, .12), 0 4px 10px -4px rgba(0, 0, 0, .16);
+}
+
+.filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
+.filter {
+  padding: 4px 11px;
+  font-size: 12px; color: var(--ink-2);
+  border: 0; border-radius: 999px;
+  background: linear-gradient(to bottom, #fff, #f7f7f9);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .07), inset 0 .5px 0 #fff, 0 1px 1.5px rgba(0, 0, 0, .045);
+  white-space: nowrap;
+  transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+.filter:hover { color: var(--ink); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .09), inset 0 .5px 0 #fff, 0 2px 5px rgba(0, 0, 0, .08); }
+.filter[aria-pressed='true'] {
+  color: #fff; font-weight: 500;
+  background: var(--accent-fill);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .30), 0 1px 2px rgba(0, 0, 0, .12), 0 4px 10px -4px rgba(0, 0, 0, .16);
+}
+
+.list-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  padding: 14px 16px 6px;
+}
+.list-head h2 {
+  font-size: 13px; font-weight: 600;
+}
+.list-head #map-area { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-3); letter-spacing: 0; }
+.list-head #map-area:empty { display: none; }
+.list-head span { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.results {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 0 12px 10px;
+  scrollbar-width: thin; scrollbar-color: rgba(60, 60, 67, .22) transparent;
+}
+.empty { padding: 22px 6px; font-size: 13px; line-height: 1.6; color: var(--ink-3); }
+
+/* 列表项：整行圆角，悬停填充，选中染色。不用分隔线，靠留白分组。 */
+/* 列表项：悬停时整行从侧栏「浮起来」——白面 + 接触影 + 发丝边，
+   而不是变一层灰。灰底悬停在浅灰面板上几乎看不出，白色卡片才看得出层次。 */
+.factory-card, .opportunity-card, .region-card {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-s);
+  text-align: left;
+  color: var(--ink);
+  transition: background 120ms ease, box-shadow 140ms ease;
+}
+.factory-card:hover, .factory-card:focus-within,
+.opportunity-card:hover, .region-card:hover {
+  background: linear-gradient(to bottom, #fff, #fcfcfe);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .05), 0 1px 2px rgba(0, 0, 0, .05), 0 6px 16px -6px rgba(0, 0, 0, .12);
+}
+/* 选中不是「更亮的悬停」，是另一件事：底色染蓝 + 内描一圈蓝，位置不变。 */
+.factory-card.selected {
+  background: var(--rust-pale);
+  box-shadow: inset 0 0 0 1px rgba(0, 113, 227, .22), 0 1px 3px rgba(0, 0, 0, .06);
+}
+.opportunity-card:focus-visible, .region-card:focus-visible { background: var(--rust-pale); }
+
+.card-open {
+  display: grid; grid-template-columns: 62px minmax(0, 1fr);
+  align-items: center; gap: 11px;
+  min-height: 70px; padding: 7px 28px 7px 7px;
+  background: transparent; text-align: left; color: var(--ink);
+  border-radius: var(--r-s);
+}
+.card-open img { height: 54px; border-radius: 7px; background: var(--fill-2); }
+.card-title, .card-meta, .card-product { display: block; }
+.card-title { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.card-meta { margin: 2px 0 1px; font-size: 12px; color: var(--ink-3); letter-spacing: 0; }
+.card-product { font-size: 12px; color: var(--ink-2); }
+.card-save {
+  position: absolute; top: 6px; right: 2px;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  font-size: 15px; line-height: 1; color: var(--ink-3);
+  transition: background 120ms ease, color 120ms ease;
+}
+.card-save:hover { background: var(--fill); color: var(--rust); }
+.card-save[aria-pressed='true'] { color: var(--rust); }
+
+.opportunity-card { display: block; padding: 0; }
+/* 卡片里多了私聊按钮，整卡就不能再是 <button>（按钮不能嵌套）。
+   内层打开按钮接管原来的 padding；右侧留 34px 给私聊按钮，
+   正文和右下角的箭头都不会被压在图标下面。 */
+.record-open {
+  display: block; width: 100%;
+  padding: 10px 34px 10px 8px;
+  border-radius: var(--r-s);
+  text-align: left; color: var(--ink);
+}
+/* 私聊按钮：和收藏同一套 26px 圆钮，固定在右下角。
+   每张名片都有、位置一致，扫视时不用逐个去找入口。 */
+.card-chat {
+  position: absolute; right: 2px; bottom: 7px;
+  display: grid; place-items: center;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  /* 比收藏重一档：收藏是整理动作，私聊是这张名片的主要目的。 */
+  color: var(--ink-2);
+  transition: background 120ms ease, color 120ms ease;
+}
+.card-chat:hover { background: var(--fill); color: var(--rust); }
+.opportunity-card strong {
+  display: block; margin-top: 5px;
+  font-size: 15px; font-weight: 600; line-height: 1.35;
+}
+.opportunity-card p { margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+.record-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.record-top, .record-footer {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--ink-3); letter-spacing: 0;
+}
+.record-top { justify-content: space-between; }
+.record-footer { justify-content: flex-start; padding-top: 7px; }
+.record-footer img { width: 22px; height: 18px; border-radius: 4px; }
+.record-footer span:last-child { margin-left: auto; color: var(--rust); font-weight: 500; }
+
+.tag {
+  display: inline-block; padding: 2px 7px;
+  font-size: 11px; font-weight: 500; letter-spacing: 0;
+  color: var(--ink-2); background: var(--fill-2); border-radius: 4px;
+}
+
+.person-avatar {
+  display: grid; place-items: center;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  font-size: 12px; font-weight: 600;
+  color: #fff; background: var(--slate);
+}
+.person-role { font-size: 12px; color: var(--ink-2); }
+
+/* 区域卡（省市聚合） */
+.region-card { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 8px; }
+.region-symbol {
+  display: grid; place-items: center;
+  flex: none; width: 26px; height: 26px;
+  border-radius: 6px;
+  color: var(--ink-3); background: var(--fill-2);
+}
+.region-text { display: grid; gap: 4px; }
+.region-text strong { font-size: 13px; font-weight: 600; }
+.region-total {
+  display: flex; align-items: center; justify-content: flex-end; gap: 7px;
+  min-width: 24px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 500;
+}
+.region-total > span { font-size: 13px; color: var(--ink-3); line-height: 1; }
+.density-track { width: 78%; height: 3px; border-radius: 999px; background: var(--fill); }
+.density-track > span { display: block; height: 100%; border-radius: 999px; width: var(--density); background: var(--rust); }
+
+.company-scope {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 8px; padding: 5px 10px;
+  font-size: 12px; color: #0062c4;
+  border-radius: var(--r-s); background: var(--rust-pale);
+}
+.company-scope button { padding: 0 4px; font-size: 14px; }
+
+/* 「当前作用域」原本一个像警告条、一个像表单行，做的是同一件事却读起来像两个控件。
+   统一成一条状态行，读作「现在的条件」而不是「又一个输入」。
+   外观上做成白面微凸的菜单行：整行是一个控件，右边只有一个自绘 chevron——
+   原生 select 的方框在浅底上会把这一行读成「填了一半的表单」。 */
+#directory-controls .company-scope,
+#directory-controls #talent-market {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 30px;
+  margin-top: 8px; padding: 4px 10px;
+  font-size: 12px; font-weight: 500; color: var(--ink-2);
+  border: 0; border-radius: var(--r-s);
+  background: linear-gradient(to bottom, #fff, #f7f7f9);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .07), inset 0 .5px 0 #fff, 0 1px 2px rgba(0, 0, 0, .05);
+  transition: box-shadow 120ms ease, background 120ms ease;
+}
+#directory-controls .company-scope:hover,
+#directory-controls #talent-market:hover {
+  background: linear-gradient(to bottom, #fff, #f0f0f3);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .09), inset 0 .5px 0 #fff, 0 2px 6px rgba(0, 0, 0, .08);
+}
+#directory-controls #talent-market select {
+  flex: 0 1 auto; min-width: 0; max-width: 62%;
+  padding: 2px 18px 2px 4px;
+  font-size: 12px; font-weight: 500; color: var(--ink);
+  border: 0; text-align: right;
+  appearance: none; -webkit-appearance: none;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M1 1l3.5 3.5L8 1' fill='none' stroke='%236e6e73' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 2px center;
+  cursor: pointer;
+}
+#directory-controls #talent-market select:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+
+/* ---------- 地图 ---------- */
+
+.map { position: relative; min-width: 0; overflow: hidden; background: #ececee; }
+.map-body, .world, canvas, #markers { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-body { overflow: hidden; cursor: grab; touch-action: none; }
+.map-body.dragging { cursor: grabbing; }
+.map-body.placing { cursor: crosshair; }
+#markers { pointer-events: none; }
+
+.map-top, .map-guide {
+  position: absolute; z-index: 4; left: 14px; right: 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  pointer-events: none;
+}
+.map-top { top: 12px; align-items: flex-start; justify-content: flex-start; }
+.map-guide { bottom: 12px; justify-content: flex-start; padding-right: 50px; flex-wrap: wrap; }
+
+/* 制图签名：实时坐标。等宽字体只留在这里，因为它要按位对齐。 */
+.map-coords {
+  position: absolute; z-index: 4; top: 56px; right: 14px;
+  display: flex; flex-direction: column; align-items: flex-end;
+  padding: 4px 8px;
+  font-family: var(--mono); font-size: 10.5px; line-height: 1.6;
+  color: var(--ink-2); text-align: right;
+  border-radius: 7px;
+  /* 读数是一块数据牌，不是玻璃。它常年压在逐帧重绘的画布上，backdrop-filter
+     会让合成器每帧重新采样底图——球体一转就掉帧，看起来像在抖。
+     实底 + 发丝边，读数在任何底图上都一样清楚。 */
+  background: rgba(255, 255, 255, .92);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .07), 0 1px 3px rgba(0, 0, 0, .06);
+  pointer-events: none; font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+}
+.map-coords:empty { display: none; }
+
+.geo-search { position: relative; pointer-events: auto; width: clamp(190px, 34%, 280px); }
+.geo-search form {
+  display: flex; align-items: center; gap: 5px;
+  height: 34px; padding: 0 4px 0 10px;
+  background: var(--glass-2);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 0; border-radius: var(--r-s);
+  box-shadow: var(--specular), var(--glass-edge), var(--glass-shadow);
+  transition: box-shadow 160ms ease, background 160ms ease;
+}
+.geo-search form:focus-within {
+  background: var(--glass-3);
+  box-shadow: var(--specular), inset 0 0 0 1px var(--rust), 0 0 0 4px rgba(0, 113, 227, .16), var(--glass-shadow);
+}
+.geo-search input { width: 100%; border: 0; background: transparent; font-size: 13px; outline: 0; }
+.geo-search form button {
+  display: grid; place-items: center; flex: none;
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  background: var(--accent-fill); color: #fff;
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .32), 0 1px 2px rgba(0, 0, 0, .12);
+  transition: background 120ms ease, box-shadow 120ms ease;
+}
+.geo-search form button:hover {
+  background: #0068d6;
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .36), 0 2px 6px rgba(0, 0, 0, .16);
+}
+
+.place-results {
+  position: absolute; inset: calc(100% + 6px) 0 auto; z-index: 14;
+  padding: 5px;
+  border-radius: var(--r-m);
+  background: var(--glass-3);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), var(--glass-edge), var(--glass-shadow);
+}
+.place-results button {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 7px 9px; border-radius: 6px;
+  text-align: left; font-size: 13px;
+}
+.place-results button:hover { background: var(--fill-2); }
+.place-results button small, .place-results p { display: block; padding-top: 1px; font-size: 12px; color: var(--ink-3); }
+.place-results p { padding: 8px; line-height: 1.5; }
+
+.map-breadcrumb, .location-controls {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  pointer-events: auto;
+}
+.map-breadcrumb button, .location-controls button {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 30px; padding: 0 11px;
+  font-size: 12px; font-weight: 500;
+  color: var(--ink); border: 0; border-radius: var(--r-s);
+  background: var(--glass-2);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), var(--glass-edge), var(--glass-shadow);
+  transition: background 120ms ease, box-shadow 160ms ease;
+}
+/* 作用域标签：和面包屑同一位置，但不是导航，所以不做强调色实心，
+   用同一块玻璃 + 次级文字，读作「当前范围」而不是「点我」。 */
+.map-breadcrumb .map-scope {
+  display: inline-flex; align-items: center;
+  min-height: 30px; padding: 0 11px;
+  font-size: 12px; font-weight: 500; color: var(--ink-2);
+  border-radius: var(--r-s);
+  background: var(--glass-2);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), var(--glass-edge), var(--glass-shadow);
+}
+
+.map-breadcrumb button:hover, .location-controls button:hover {
+  background: var(--glass-3);
+  box-shadow: var(--specular), var(--glass-edge), 0 2px 4px rgba(0, 0, 0, .06), 0 14px 32px -10px rgba(0, 0, 0, .20);
+}
+.map-breadcrumb button[aria-current='location'] {
+  color: #fff; background: var(--accent-fill);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .30), 0 1px 2px rgba(0, 0, 0, .12), 0 6px 18px -6px rgba(0, 0, 0, .18);
+}
+.map-shell .location-controls { margin-left: auto; justify-content: flex-end; }
+
+/* 图例：和面包屑同一条底边，但更轻——它是解释，不是操作。
+   只画圆点，不画图标，因为地图上的标记本身就只有圆点这一个形状。 */
+.map-legend {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 3px 10px;
+  padding: 4px 9px;
+  border-radius: var(--r-s);
+  font-size: 11px; line-height: 1.5; color: var(--ink-2);
+  background: var(--glass-2);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), var(--glass-edge), var(--glass-shadow);
+  pointer-events: auto;
+}
+.map-legend[hidden] { display: none; }
+.map-legend-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.map-legend-dot {
+  display: inline-grid; place-items: center; flex: none;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--accent-fill);
+  box-shadow: 0 0 0 1.5px #fff;
+  font-style: normal; font-size: 0;
+}
+.map-legend-dot.is-person, .map-legend-dot.is-project, .map-legend-dot.is-member { background: #3a3a3c; }
+.map-legend-dot.is-origin { background: #0071e3; box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px rgba(0, 113, 227, .22); }
+.map-legend-dot.is-cluster {
+  width: 13px; height: 13px; font-size: 8px; font-weight: 600; color: #fff;
+  box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px rgba(0, 113, 227, .16);
+  font-variant-numeric: tabular-nums;
+}
+
+.map-controls {
+  position: absolute; z-index: 3; right: 14px; bottom: 34px;
+  display: grid; overflow: hidden;
+  border-radius: 10px;
+  background: var(--glass-2);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), var(--glass-edge), var(--glass-shadow);
+}
+.map-controls button { width: 34px; height: 33px; font-size: 16px; color: var(--ink); background: transparent; transition: background 110ms ease; }
+.map-controls button + button { border-top: .5px solid rgba(60, 60, 67, .10); }
+.map-controls button:hover { background: rgba(255, 255, 255, .72); }
+
+.map-chip {
+  pointer-events: auto;
+  padding: 6px 13px;
+  font-size: 12px; font-weight: 500;
+  color: #fff; border: 0; border-radius: 999px;
+  background: var(--accent-fill);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .30), 0 1px 2px rgba(0, 0, 0, .12), 0 8px 20px -6px rgba(0, 0, 0, .20);
+  transition: background 120ms ease, box-shadow 120ms ease;
+}
+.map-chip:hover {
+  background: #0068d6;
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .34), 0 2px 5px rgba(0, 0, 0, .14), 0 10px 26px -6px rgba(0, 0, 0, .24);
+}
+.map-shell #search-area { align-self: center; }
+
+/* 地图点位：系统蓝圆点 + 白色描边 + 投影，不用文字标签 */
+.marker {
+  pointer-events: auto; position: absolute; left: var(--x); top: var(--y);
+  z-index: 1; display: grid; place-items: center;
+  width: 24px; height: 24px; padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0; border-radius: 50%;
+  background: var(--accent-fill); color: #fff;
+  font-size: 11px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(0, 0, 0, .20), 0 4px 10px -3px rgba(0, 0, 0, .16);
+  transition: transform 140ms ease-out, box-shadow 140ms ease-out, background 140ms ease-out;
+}
+.marker:hover { z-index: 2; background: #0068d6; }
+/* 焦点环必须反色：锈红环画在同色圆点上等于没画。 */
+.marker:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(0, 0, 0, .22), 0 0 0 6px #fff;
+}
+/* 选中的点位不只是变深，它周围多一圈扩散的蓝光——在密集点位里，
+   这圈光晕比「颜色深一档」更容易在余光里被找到。 */
+.marker.selected {
+  z-index: 2;
+  transform: translate(-50%, -50%) scale(1.08);
+  background: var(--accent-fill);
+  box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .22),
+              0 0 0 5px rgba(0, 113, 227, .18);
+}
+.marker.opportunity-pin { background: var(--forest); }
+.marker.opportunity-pin:hover, .marker.opportunity-pin.selected { background: #1d1d1f; }
+.marker-label {
+  position: absolute; left: 50%; top: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  font-size: 11px; font-weight: 500;
+  color: var(--ink);
+  background: var(--glass-3);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border-radius: 6px;
+  box-shadow: var(--specular), var(--glass-edge), 0 2px 6px rgba(0, 0, 0, .10), 0 10px 24px -8px rgba(0, 0, 0, .18);
+  white-space: nowrap; pointer-events: none;
+}
+
+/* ---------- 弹窗与表单 ---------- */
+
+/* 抽屉本身也是一块玻璃：93–96% 白，背后那层暗幕被 blur 过，
+   所以边缘会透出一点被压暗的界面形状——这就是「浮在内容之上」的来源。
+   不再用纯白实色，因为实色面板读起来是「另一页」，不是「浮层」。 */
+.dialog {
+  padding: 0; overflow-x: hidden; overflow-y: auto;
+  color: var(--ink);
+  background: linear-gradient(to bottom, rgba(255, 255, 255, .93), rgba(252, 252, 253, .96));
+  -webkit-backdrop-filter: saturate(180%) blur(40px);
+  backdrop-filter: saturate(180%) blur(40px);
+  border: 0; border-radius: var(--r-l);
+  box-shadow:
+    0 0 0 .5px rgba(0, 0, 0, .07),
+    0 2px 6px rgba(0, 0, 0, .06),
+    0 40px 100px -24px rgba(0, 0, 0, .34),
+    inset 0 1px 0 rgba(255, 255, 255, .92);
+  /* 进出：从触发侧滑入一小段 + 淡入。位移只给 12–32px，不整屏推——
+     整屏推会让背景跟着动，读起来像页面跳转而不是浮层。 */
+  opacity: 0;
+  translate: 0 12px;
+  transition: opacity 180ms ease-out, translate 260ms ease-out,
+              display 260ms allow-discrete, overlay 260ms allow-discrete;
+}
+.dialog[open] { opacity: 1; translate: 0 0; }
+/* 抽屉从右侧来，关闭也回右侧——进出路径对称。 */
+.drawer { translate: 32px 0; }
+/* 暗幕也轻微失焦 + 降饱和：不是把界面「关掉」，是把它「推远一档」。
+   只给 2px，再多就变成毛玻璃遮罩，反而抢戏。 */
+.dialog::backdrop {
+  background: rgba(0, 0, 0, .28);
+  -webkit-backdrop-filter: saturate(.92) blur(2px);
+  backdrop-filter: saturate(.92) blur(2px);
+  opacity: 0;
+  transition: opacity 180ms ease-out, display 180ms allow-discrete, overlay 180ms allow-discrete;
+}
+.dialog[open]::backdrop { opacity: 1; }
+@starting-style {
+  .dialog[open] { opacity: 0; translate: 0 12px; }
+  .drawer[open] { opacity: 0; translate: 32px 0; }
+  .dialog[open]::backdrop { opacity: 0; }
+}
+/* 抽屉由内容决定高度，只留上限。固定满高会让「只用了半屏」的内容
+   拖出一块 379px 的空白，读起来像没加载完。
+   注意必须显式给 top/bottom：<dialog> 的 UA 样式是 inset:0，只写 height:auto
+   会被 top:0 + bottom:0 拉伸回满高——这是「改了没生效」的经典陷阱。 */
+.drawer {
+  position: fixed;
+  inset: 10px 10px auto auto;
+  width: min(470px, calc(100% - 20px));
+  max-width: none;
+  max-height: calc(100svh - 20px);
+  margin: 0;
+}
+.editor, .media { width: min(490px, calc(100% - 20px)); max-height: calc(100% - 20px); }
+
+/* 吸顶的标题条：玻璃 + 上沿高光 + 一条向下淡出的阴影，
+   内容从下面滚过时会被这条阴影「压住」，而不是硬生生被切一刀。 */
+.dialog-header {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 16px;
+  font-size: 12px; font-weight: 500; letter-spacing: 0;
+  color: var(--ink-3);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), 0 .5px 0 rgba(60, 60, 67, .12), 0 8px 16px -12px rgba(0, 0, 0, .22);
+}
+.close {
+  flex: none; width: 28px; height: 28px;
+  border-radius: 50%;
+  font-size: 15px; line-height: 1; color: var(--ink-2);
+  background: linear-gradient(to bottom, #fff, #f6f6f8);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .075), inset 0 .5px 0 #fff, 0 1px 2px rgba(0, 0, 0, .05);
+  transition: background 120ms ease, box-shadow 120ms ease;
+}
+.close:hover {
+  color: var(--ink);
+  background: linear-gradient(to bottom, #fff, #efeff2);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .10), inset 0 .5px 0 #fff, 0 2px 6px rgba(0, 0, 0, .09);
+}
+
+.dialog-body { display: grid; gap: 14px; padding: 16px 18px 20px; }
+.dialog-body h2 { font-size: 21px; font-weight: 600; line-height: 1.28; letter-spacing: -.022em; }
+.dialog-body h3 { font-size: 15px; font-weight: 600; }
+.dialog-body p { font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+.dialog-body .main-image { height: 168px; border-radius: var(--r-m); }
+
+.detail-top, .product-row, .summary-row, .chat-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+}
+.product-name { font-size: 15px; font-weight: 600; }
+.product-row { margin-top: 8px; }
+.quote-trigger {
+  padding: 5px 10px;
+  font-size: 12px; font-weight: 500;
+  color: var(--rust); background: var(--sheet); border-radius: var(--r-s);
+  box-shadow: inset 0 0 0 .5px rgba(0, 113, 227, .22);
+  white-space: nowrap;
+  transition: background 120ms ease;
+}
+.quote-trigger:hover { background: rgba(0, 113, 227, .16); }
+
+/* 规格表是一块「刻进去的」格子：靠 0.5px 的缝分格，不画线。
+   外圈加 inset 影，让它看起来嵌在面板里而不是贴在面板上。 */
+.facts {
+  display: grid; grid-template-columns: 1fr 1fr; gap: .5px;
+  margin: 0; overflow: hidden;
+  border-radius: var(--r-m);
+  background: rgba(60, 60, 67, .10);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .035), 0 0 0 .5px rgba(0, 0, 0, .04);
+}
+.facts > div { padding: 10px 12px; background: linear-gradient(to bottom, #fcfcfe, #f8f8fb); }
+.facts dt { font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--ink-3); }
+.facts dd { margin: 3px 0 0; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+
+.shop-row, .action-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.shop-row a, .shop-row span {
+  padding: 4px 10px;
+  font-size: 12px; text-decoration: none;
+  color: var(--ink-2); background: var(--fill-2); border-radius: 6px;
+}
+.shop-row a:hover { background: var(--fill); color: var(--ink); }
+.directions-link { display: inline-flex; align-items: center; }
+
+.draft, .dialog-form, .form-field { display: grid; gap: 6px; min-width: 0; }
+.draft label, .form-field { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.draft textarea, .form-field :is(input, select, textarea), .opportunity-form select, .match-form textarea, #brief-text {
+  width: 100%; padding: 8px 10px;
+  font-size: 13px; line-height: 1.5;
+  color: var(--ink);
+  background: linear-gradient(to bottom, rgba(120, 120, 128, .10), rgba(120, 120, 128, .055));
+  border: 0; border-radius: var(--r-s);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .05), inset 0 0 0 .5px rgba(0, 0, 0, .035);
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+.draft textarea:focus, .form-field :is(input, select, textarea):focus, .match-form textarea:focus {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--rust), 0 0 0 4px rgba(0, 113, 227, .16), 0 1px 2px rgba(0, 0, 0, .04);
+  outline: 0;
+}
+textarea { resize: vertical; }
+
+/* 文本域随内容长高；不支持 field-sizing 时保持固定高度，仍可滚动。 */
+@supports (field-sizing: content) {
+  .match-form textarea,
+  .draft textarea,
+  #brief-text {
+    field-sizing: content;
+    height: auto;
+    resize: none;
+    max-block-size: 14lh;
+  }
+  .match-form textarea,
+  .draft textarea { min-block-size: 4lh; }
+}
+.form-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.checks { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
+.form-error { color: #d70015 !important; }
+/* 提示行：解释「这一步该填什么」，不是错误，所以用次级灰、不用红色。 */
+.form-hint { font-size: 12px; line-height: 1.5; color: var(--ink-3); }
+#brief-text { min-height: 180px; }
+.location-status { font-size: 12px; color: var(--ink-3); }
+
+/* 聊天 */
+.chat {
+  display: grid; gap: 8px;
+  padding: 10px;
+  background: var(--sheet-2); border-radius: var(--r-m);
+}
+.chat-head span { font-size: 11px; color: var(--ink-3); }
+.messages { display: grid; gap: 6px; max-height: 280px; min-height: 20px; overflow: auto; }
+/* 气泡：白面微凸，自己的消息用蓝的玻璃态渐变。
+   圆角不对称（右下角 5px）是唯一在暗示「谁在说话」的形状线索。 */
+.message {
+  padding: 8px 11px;
+  font-size: 13px; line-height: 1.5;
+  background: linear-gradient(to bottom, #fff, #fafafc);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .055), 0 1px 2px rgba(0, 0, 0, .04);
+  border-radius: 14px;
+  border-bottom-left-radius: 5px;
+  overflow-wrap: anywhere;
+}
+.message.user {
+  color: #fff;
+  background: var(--accent-fill);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .26), 0 1px 3px rgba(0, 0, 0, .12);
+  border-radius: 14px; border-bottom-right-radius: 5px; border-bottom-left-radius: 14px;
+}
+.message strong { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 500; color: var(--ink-3); }
+.message.user strong { color: rgba(255, 255, 255, .72); }
+.translation { margin-top: 4px; color: var(--ink-2); }
+.message.user .translation { color: rgba(255, 255, 255, .82); }
+.quote {
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 6px; padding: 5px 8px;
+  font-size: 12px; color: var(--ink-2);
+  background: rgba(255, 255, 255, .7); border-radius: 8px;
+}
+.quote img { width: 34px; height: 27px; border-radius: 5px; }
+.quote button { margin-left: auto; }
+
+/* ---------- 合作线索 ---------- */
+
+.collaboration {
+  min-height: 0; overflow: auto;
+  padding: 12px 16px 20px;
+  scrollbar-width: thin; scrollbar-color: rgba(60, 60, 67, .22) transparent;
+}
+.collaborator-city { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.collaborator-city select {
+  flex: 0 1 auto; min-width: 0; max-width: 58%; margin-left: auto;
+  padding: 6px 9px;
+  font-size: 13px; font-weight: 400;
+  background: var(--fill-2); border: 0; border-radius: var(--r-s);
+}
+
+.match-disclosure { margin-top: 10px; }
+.match-disclosure summary { padding: 5px 1px; font-size: 13px; font-weight: 500; color: var(--rust); }
+.match-form { display: grid; gap: 8px; padding-bottom: 13px; }
+.match-disclosure[open] .match-form { margin-top: 5px; }
+.match-form label { font-size: 15px; font-weight: 600; }
+.match-form p, .match-disclaimer { font-size: 12px; line-height: 1.55; color: var(--ink-3); }
+.match-examples { display: flex; flex-wrap: wrap; gap: 5px; }
+.match-examples button {
+  padding: 4px 10px;
+  font-size: 12px; color: var(--ink-2);
+  background: var(--fill-2); border: 0; border-radius: var(--r-s);
+  transition: background 120ms ease, color 120ms ease;
+}
+.match-examples button:hover { background: rgba(0, 113, 227, .16); }
+.match-form .primary { justify-self: start; margin-top: 2px; }
+
+.match-result-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin: 14px 0 4px; }
+.match-result-head h2 { font-size: 15px; font-weight: 600; }
+.match-result-head > span { font-size: 12px; color: var(--ink-3); }
+.match-result-head button { padding: 4px 9px; font-size: 12px; }
+
+.match-lane { padding: 9px 0; border-bottom: .5px solid var(--rule-soft); }
+.match-lane h3 { margin-bottom: 3px; font-size: 13px; font-weight: 600; }
+.match-question, .match-gap { font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+.match-question strong { color: var(--rust); }
+
+.collaborator-card {
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 1fr) 26px;
+  align-items: center; gap: 4px;
+  width: 100%; padding: 4px 6px 4px 0;
+  border-radius: var(--r-s);
+  text-align: left; background: transparent;
+  transition: background 120ms ease, box-shadow 140ms ease;
+}
+.collaborator-open {
+  display: grid; grid-template-columns: 38px minmax(0, 1fr);
+  align-items: start; gap: 10px;
+  width: 100%; padding: 4px 0 4px 8px;
+  text-align: left; color: var(--ink);
+}
+.collaborator-card .card-chat { position: static; align-self: center; }
+.collaborator-card:hover {
+  background: linear-gradient(to bottom, #fff, #fcfcfe);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .05), 0 1px 2px rgba(0, 0, 0, .05), 0 6px 16px -6px rgba(0, 0, 0, .12);
+}
+.collaborator-card.selected {
+  background: var(--rust-pale);
+  box-shadow: inset 0 0 0 1px rgba(0, 113, 227, .22);
+}
+.collaborator-card img { width: 38px; height: 38px; border-radius: 50%; }
+.collaborator-card .person-avatar { width: 38px; height: 38px; }
+.collaborator-copy { display: grid; gap: 1px; line-height: 1.4; }
+.collaborator-copy strong { font-size: 13px; font-weight: 600; }
+.collaborator-role { font-size: 12px; color: var(--ink-2); }
+.collaborator-location, .collaborator-description {
+  font-size: 11px; color: var(--ink-3); letter-spacing: 0;
+}
+.collaborator-description { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; line-height: 1.45; }
+
+/* 图标统一走这一条：inline-flex 让 SVG 的基线和文字对齐，
+   不用 translateY 微调——微调值会随字号变化而失准。 */
+.glyph { display: inline-flex; align-items: center; color: var(--ink-3); }
+
+/* ---------- 浮层 ---------- */
+
+.toast {
+  position: fixed; z-index: 40; left: 50%; bottom: 22px;
+  max-width: calc(100% - 24px);
+  padding: 10px 16px;
+  transform: translate(-50%, 0);
+  opacity: 1;
+  font-size: 13px; font-weight: 500; letter-spacing: 0;
+  color: #fff;
+  background: linear-gradient(to bottom, rgba(48, 48, 52, .90), rgba(24, 24, 27, .93));
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 0 .5px rgba(0, 0, 0, .20),
+              0 4px 12px rgba(0, 0, 0, .18), 0 20px 48px -12px rgba(0, 0, 0, .42);
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+}
+.toast.is-leaving { opacity: 0; transform: translate(-50%, 6px); }
+@starting-style { .toast { opacity: 0; transform: translate(-50%, 8px); } }
+
+.placement-panel {
+  position: fixed; z-index: 35; left: 50%; bottom: 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: min(520px, calc(100% - 24px));
+  padding: 11px 14px;
+  transform: translateX(-50%);
+  border-radius: var(--r-m);
+  background: var(--glass-3);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), var(--glass-edge), var(--lift-2);
+}
+.placement-panel p { margin-top: 3px; font-size: 12px; color: var(--ink-3); }
+.map-body.placing #markers button { pointer-events: none; }
+video { display: block; width: 100%; max-height: 60vh; background: #000; border-radius: var(--r-m); }
+
+/* ---------- 材质：随滚动变化与微交互 ---------- */
+
+/* 顶栏在滚动之后才「浮起来」——静止时只有一根发丝，滚动后才长出投影。
+   用滚动驱动动画（Chrome 115+），零 JS、不监听 scroll。
+   不支持的环境保持静止态，效果缺席但布局不受影响。 */
+@supports (animation-timeline: scroll()) {
+  .topbar {
+    animation: topbar-lift linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 72px;
+  }
+  @keyframes topbar-lift {
+    from { box-shadow: var(--specular), 0 .5px 0 rgba(60, 60, 67, .10); }
+    to   { box-shadow: var(--specular), 0 .5px 0 rgba(60, 60, 67, .17), 0 14px 30px -16px rgba(0, 0, 0, .26); }
+  }
+}
+
+/* 品牌图标：实色 + 上沿镜面线。原来是「亮蓝→深蓝」的渐变，属于色相渐变，
+   在 24px 的方块上只会显出塑料感；一条 1px 高光已经够让它从顶栏里立起来。 */
+.brand-icon {
+  background: var(--rust);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .38), inset 0 -1px 0 rgba(0, 0, 0, .12),
+              0 1px 2px rgba(0, 0, 0, .12), 0 4px 10px -3px rgba(0, 0, 0, .16);
+}
+
+/* 缩略图压一圈内描边：图片边缘和白面直接相接会「漏」，一圈 .5px 的黑
+   加一条顶部高光，图片就像嵌在卡片里。 */
+.card-open img, .dialog-body .main-image, .collaborator-card img {
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .08), inset 0 1px 0 rgba(255, 255, 255, .30);
+}
+
+/* 头像：同样的上亮下暗，让一组灰色圆点有体积感而不是一排名片。 */
+.person-avatar {
+  background: linear-gradient(to bottom, #8a8a8f, #6e6e73 58%, #5f5f64);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .28), 0 1px 2px rgba(0, 0, 0, .12);
+}
+
+/* 区域符号与密度条：小色块统一加一层极淡的内阴影，避免「扁平贴纸」。 */
+.region-symbol {
+  background: linear-gradient(to bottom, #fff, #f4f4f7);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .06), inset 0 .5px 0 #fff, 0 1px 1.5px rgba(0, 0, 0, .04);
+}
+.density-track { box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, .07); }
+.density-track > span {
+  background: var(--rust);
+}
+
+/* 滚动条：默认几乎不可见，悬停容器时才显出来。比常驻的灰条干净，
+   也不至于让人不知道这里能滚。 */
+.results, .collaboration { scrollbar-color: transparent transparent; transition: scrollbar-color 200ms; }
+.results:hover, .collaboration:hover { scrollbar-color: rgba(60, 60, 67, .26) transparent; }
+
+/* ---------- 折叠三角 ----------
+   系统默认的 disclosure-closed 标记在各浏览器里大小、颜色、基线都不一样，
+   在「▶ 双语洽谈」和「▸ 按需求匹配」两处一个深一个蓝，重量不齐。
+   改成自绘三角：尺寸固定，颜色跟 currentColor，展开时转 90°。 */
+.match-disclosure > summary,
+.factory-section > summary {
+  list-style: none;
+  display: flex; align-items: center; gap: 7px;
+}
+.match-disclosure > summary::-webkit-details-marker,
+.factory-section > summary::-webkit-details-marker { display: none; }
+.match-disclosure > summary::before,
+.factory-section > summary::before {
+  content: '';
+  flex: none;
+  width: 0; height: 0;
+  border-left: 4.5px solid currentColor;
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+  transform-origin: 30% 50%;
+  transition: rotate 180ms cubic-bezier(.32, .72, 0, 1);
+}
+.match-disclosure[open] > summary::before,
+.factory-section[open] > summary::before { rotate: 90deg; }
+.factory-section > summary {
+  padding: 7px 1px;
+  font-size: 13px; font-weight: 500; color: var(--ink);
+  cursor: pointer;
+}
+
+/* ---------- 文本排版与视图过渡 ---------- */
+
+/* 标题用平衡换行，正文用 pretty 防孤字；不支持时退回默认 wrap。
+   列表项标题不走 balance——每张卡片断行位置不同，纵向扫视时右缘会参差不齐。 */
+h1, h2, h3,
+.dialog-body h2,
+.match-form label { text-wrap: balance; }
+
+p, .empty, .collaborator-description,
+.card-title, .opportunity-card strong { text-wrap: pretty; }
+
+/* 标题只接受程序化聚焦（tabindex="-1"，不在 Tab 序列内），故不画焦点环。 */
+#page-heading:focus { outline: none; }
+
+/* 视图切换：先淡出、后淡入，中间掠过纸色底。
+   两段错开而不是交叉叠加——结构完全不同的两块内容同时半透明会糊成一片。 */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation: vt-fade-out 80ms ease-in both; }
+  ::view-transition-new(root) { animation: vt-fade-in 120ms 80ms ease-out both; }
+}
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+/* 三个减弱/增强信号是一组，只做 prefers-reduced-motion 是半套。
+   新加的位移类过渡（三角旋转、点位放大、卡片抬起）也必须登记在这里，
+   否则「减弱动态效果」只关掉了一半的动效。 */
+@media (prefers-reduced-motion: reduce) {
+  .dialog { transition-duration: 1ms; translate: none; }
+  .dialog::backdrop { transition-duration: 1ms; }
+  .globe-marker-core, .marker, .street-pin,
+  .match-disclosure > summary::before, .factory-section > summary::before { transition: none; }
+  .match-disclosure[open] > summary::before,
+  .factory-section[open] > summary::before { transition: none; }
+  .factory-card, .opportunity-card, .region-card, .collaborator-card,
+  .nav-item, .primary, .secondary, .industry-button, .filter, .close,
+  .search, .geo-search form, .map-breadcrumb button, .location-controls button { transition: none; }
+}
+/* 减弱透明：把半透明材质换成实色，模糊撤掉。
+   这一档要跟着材质一起长大——新增的玻璃必须在这里登记，否则开着「减弱透明度」
+   的人会看到一半实色一半模糊，比全模糊更糟。 */
+@media (prefers-reduced-transparency: reduce) {
+  .topbar, .dialog-header, .map-coords, .map-controls, .place-results,
+  .geo-search form, .map-breadcrumb button, .location-controls button,
+  .account-panel, .category-menu .filters, .toast, .placement-panel,
+  .marker-label, .dialog {
+    background: var(--sheet);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* 实色之后，玻璃那圈「白边 + 淡黑」就失去意义，换成一根实线。 */
+  .topbar, .dialog-header { box-shadow: 0 .5px 0 rgba(60, 60, 67, .16); }
+  .dialog { box-shadow: 0 0 0 1px rgba(0, 0, 0, .10), 0 40px 100px -24px rgba(0, 0, 0, .34); }
+}
+/* 增强对比：次级文字压深一档，浮层加实边框。 */
+@media (prefers-contrast: more) {
+  :root { --ink-2: #3a3a3c; --ink-3: #48484a; --rule: rgba(0, 0, 0, .28); --rule-soft: rgba(0, 0, 0, .18); }
+  .map-coords, .map-controls, .place-results, .geo-search form,
+  .map-breadcrumb button, .location-controls button, .marker-label {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .10), 0 0 0 1px var(--ink-3);
+  }
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 1050px) {
+  .shell { width: calc(100% - 28px); }
+  .topbar-inner { gap: 14px; }
+  .header-actions { gap: 4px; }
+  nav { gap: 1px; }
+  .nav-item { padding: 5px 9px; }
+}
+@media (max-width: 860px) {
+  .topbar-inner { flex-wrap: wrap; height: auto; padding-block: 8px; gap: 8px 12px; }
+  nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+}
+@media (max-width: 730px) {
+  .shell { width: calc(100% - 16px); }
+  .map-shell { padding-top: 8px; }
+  .brand { font-size: 14px; gap: 6px; }
+  .brand-icon { width: 22px; height: 22px; border-radius: 6px; }
+  .header-actions button { min-height: 30px; padding: 0 9px; font-size: 12px; }
+  .workspace { display: flex; flex-direction: column; height: auto; border-radius: var(--r-m); }
+  /* 手机上地图原来占 38svh（278–360px），加上两行顶栏，列表要到 600px 才开始，
+     首屏只放得下 1.5 张卡片。压到 30svh 并把滚动额度让给列表。 */
+  .map { order: 0; height: min(30svh, 260px); min-height: 200px; border-bottom: .5px solid var(--rule-soft); }
+  .sidebar { order: 2; border-right: 0; }
+  .sidebar-heading { padding: 14px 12px 8px; }
+  .search-area { padding-inline: 12px; }
+  .list-head { padding: 10px 12px 5px; }
+  .results { padding-inline: 8px; max-height: 56svh; }
+  .map-top, .map-guide { left: 8px; right: 8px; }
+  .map-top { top: 8px; }
+  .map-guide { bottom: 18px; gap: 4px; }
+  .map-breadcrumb button, .location-controls button { padding: 0 9px; font-size: 11px; min-height: 28px; }
+  .map-legend { font-size: 10px; gap: 2px 8px; padding: 3px 7px; }
+  .map-controls { right: 9px; bottom: 26px; }
+  .map-controls button { width: 31px; height: 30px; }
+  .geo-search { width: min(58%, 220px); }
+  .geo-search form { height: 30px; padding-inline: 8px; gap: 4px; }
+  .geo-search form button { width: 22px; height: 22px; }
+  #search-area { position: absolute; top: 38px; left: 0; }
+  .collaboration { max-height: 640px; }
+  .drawer { margin-inline: auto; }
+  .map-chip { padding: 6px 10px; font-size: 11px; }
+  .dialog { border-radius: var(--r-m); }
+  /* 坐标读数是给大屏的制图签名。手机上一块玻璃压在 38svh 的地图上，
+     占掉近四成画面，签名变成遮挡。 */
+  .map-coords { display: none; }
+}
+
+/* ---------- 按压反馈 ----------
+   必须放在文件末尾：:active 与 :hover 的权重大多相等，谁在后面谁生效。
+   按下即压深，不等 click 才给回应。
+   有立体感之后，按下必须同时「放平」——只换背景色会让按钮看起来没被按下，
+   因为投影还在，仍像浮着。所以这一块要一并清掉 box-shadow。 */
+.primary:active:not(:disabled) {
+  background: #0062c4;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .06);
+}
+.map-chip:active {
+  background: #0062c4;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .18);
+}
+.marker:active { transform: translate(-50%, -50%) scale(.9); }
+.globe-marker:active .globe-marker-core { transform: scale(.88); }
+
+.quiet:active, .secondary:active:not(:disabled),
+.filter:active:not([aria-pressed='true']),
+.industry-button:active:not([aria-pressed='true']),
+.map-breadcrumb button:active, .location-controls button:active,
+.map-controls button:active, .close:active, .card-save:active,
+.quote-trigger:active, .match-examples button:active,
+.place-results button:active, .account-panel button:active,
+.nav-item:active {
+  transition: none;
+  background: var(--fill);
+  color: var(--ink);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .06);
+}
+
+.factory-card:active, .opportunity-card:active,
+.region-card:active, .collaborator-card:active {
+  transition: none;
+  background: rgba(120, 120, 128, .12);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .05);
+}

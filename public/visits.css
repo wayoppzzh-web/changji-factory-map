@@ -1,0 +1,79 @@
+.visit-open { color: var(--rust); font-weight: 600; }
+.visits-dialog { width: min(1040px, calc(100% - 24px)); max-width: none; max-height: calc(100dvh - 24px); }
+.visits-dialog > .dialog-body { padding: 0; }
+.visits-dialog > .dialog-header { z-index: 3; }
+.visits-layout { display: grid; grid-template-columns: minmax(245px, .8fr) minmax(0, 1.6fr); }
+.visits-setup, .visits-preview { min-width: 0; padding: 24px; }
+.visits-setup { background: var(--sheet-2); border-right: 1px solid var(--rule); }
+.visits-setup h2 { margin-bottom: 20px; }
+#visit-setup { gap: 13px; }
+.visit-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.visit-fields input { min-width: 0; }
+.visits-setup .action-row { gap: 8px; }
+.visits-preview { display: flex; flex-direction: column; gap: 9px; }
+.visit-empty {
+  min-height: 300px; display: grid; align-content: center; justify-items: start;
+  gap: 8px; padding: 26px; border: 1px dashed var(--rule);
+}
+.visit-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.visit-heading p { margin-top: 5px; }
+.visit-heading > strong {
+  flex: none; padding: 5px 9px; color: var(--rust); background: var(--rust-pale);
+  font: 650 12px var(--mono); border: 1px solid var(--rule);
+}
+.visit-map {
+  height: clamp(235px, 30vh, 305px); overflow: hidden; isolation: isolate;
+  background: var(--sheet-2); border: 1px solid var(--rule);
+  background-image: linear-gradient(var(--rule-soft) 1px, transparent 1px), linear-gradient(90deg, var(--rule-soft) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.visit-map .leaflet-tile-pane { filter: saturate(.28) contrast(.96) brightness(1.03); }
+.visit-pin, .visit-order {
+  display: grid; place-items: center; width: 26px; aspect-ratio: 1; border-radius: 50%;
+  color: #fff; background: var(--rust); font: 600 12px var(--sans);
+}
+.visit-pin { border: 0; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(0, 0, 0, .22); }
+.visits-preview .visit-map-caption { font-size: 12px; }
+.visit-review fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
+.visit-stops { margin: 6px 0 10px; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.visit-stop {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start;
+  gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--rule-soft);
+}
+.visit-stop-body { display: grid; gap: 4px; }
+.visit-stop-heading { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: baseline; }
+.visit-stop-heading strong, .visit-history-item strong { font-size: 13px; }
+.visit-status { color: var(--forest); font-size: 12px; }
+.visit-stop input[type="checkbox"] { accent-color: var(--rust); width: 16px; height: 16px; margin: 5px 2px; }
+.visit-time { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 12px var(--mono); }
+.visit-time input {
+  min-width: 0; min-height: 30px; padding: 3px 5px; background: var(--sheet-2); border: 1px solid var(--rule);
+}
+.visit-stop details, .visit-history summary { color: var(--ink-2); font-size: 12px; }
+.visit-stop summary, .visit-history summary { cursor: pointer; }
+.visit-stop pre { margin: 5px 0; padding: 8px; background: var(--sheet-2); font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.visit-actions {
+  position: sticky; bottom: 0; z-index: 2;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 9px 0; background: var(--sheet); border-top: 1px solid var(--rule);
+}
+.visit-history { margin-top: 20px; border-top: 1px solid var(--rule); }
+.visit-history summary { padding-block: 9px; font-weight: 600; }
+.visit-history-item {
+  display: grid; gap: 4px; width: 100%; text-align: left; padding: 8px;
+  border-bottom: 1px solid var(--rule); color: var(--ink-2); overflow-wrap: anywhere;
+}
+.visit-history-item span { font: 11px var(--mono); }
+.visit-history-item:hover { background: var(--sheet); }
+.visit-visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+@media (max-width: 730px) {
+  #main-nav { gap: clamp(6px, 2vw, 16px); overflow-x: auto; }
+  #main-nav .nav-item { flex: none; font-size: 12px; }
+  .visits-layout { grid-template-columns: minmax(0, 1fr); }
+  .visits-setup, .visits-preview { padding: 16px; }
+  .visits-setup { border: 0; border-bottom: 1px solid var(--rule); }
+  .visit-empty { min-height: 125px; padding: 16px; }
+}

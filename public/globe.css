@@ -1,0 +1,151 @@
+/* 地球视图：中性灰底、系统蓝点位、白色描边。
+   地形纹理本身是彩色照片，用 filter 压成接近灰阶——Apple 的地图也是这么处理的。 */
+
+.industry-map { background: #ececee; color: #1d1d1f; }
+.industry-map .map-body { outline-offset: -3px; }
+.industry-map .map-body.placing { cursor: crosshair; }
+.industry-map #basemap, .industry-map #markers { inset: 0; width: 100%; height: 100%; }
+/* 底色交给 CSS，不再画在画布上。它是静止的——球体不平移，只有球面那一块在变，
+   但原来每帧都要把整幅 330 万像素的底图 drawImage 一次，白花 3ms。
+   放到 CSS 之后合成器只做一次，画布每帧只 clearRect 球面那一块（0.24ms）。 */
+.industry-map .world {
+  background: radial-gradient(circle at 48% 43%, #f7f7f8, #f0f0f2 56%, #e6e6e9);
+}
+/* 地形纹理本身是彩色照片，用 filter 压成接近灰阶——Apple 的地图也是这么处理的。
+   但去饱和会把海陆的明度差一起带走，所以对比要反向补回来。 */
+.industry-map #basemap { filter: saturate(.24) contrast(1.10) brightness(1.01); }
+
+.industry-map .map-controls {
+  right: 16px;
+  bottom: 42px;
+  border-radius: 10px;
+  background: var(--glass-2);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), var(--glass-edge), var(--glass-shadow);
+}
+.industry-map .map-controls button { width: 34px; height: 33px; background: transparent; color: #1d1d1f; transition: background 110ms ease; }
+.industry-map .map-controls button + button { border-top: .5px solid rgba(60, 60, 67, .10); }
+.industry-map .map-controls button:hover { background: rgba(255, 255, 255, .72); }
+.industry-map .map-controls button:focus-visible { outline: 2px solid #0071e3; outline-offset: -3px; }
+
+.globe-marker {
+  pointer-events: auto;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  color: #fff;
+}
+.globe-marker:hover, .globe-marker:focus-visible { z-index: 2; }
+/* 焦点环画在圆点上，不要画在 34px 的透明外框上。 */
+.globe-marker:focus-visible { outline: none; }
+.globe-marker:focus-visible .globe-marker-core {
+  outline: 2px solid #1d1d1f;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 6px #fff;
+}
+
+.globe-marker-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-fill);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  /* 白环 + 接触影 + 一圈极淡的蓝晕：点位浮在地表之上，而不是印在图上。 */
+  box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(0, 0, 0, .20), 0 4px 10px -3px rgba(0, 0, 0, .16);
+  transition: transform .16s ease-out, box-shadow .16s ease-out;
+}
+.globe-marker-core::before { display: none; }
+.globe-marker:hover .globe-marker-core,
+.globe-marker:focus-visible .globe-marker-core { transform: scale(1.16); }
+.globe-marker:hover .globe-marker-core {
+  box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .22),
+              0 0 0 5px rgba(0, 113, 227, .16);
+}
+
+.globe-marker--region.globe-marker--labeled .globe-marker-core::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border: 2px solid rgba(0, 113, 227, .5);
+  border-radius: 50%;
+  /* 只播一次：无限循环的呼吸灯会和「用户没在操作」打架，
+     而且 3.8s ≈ 0.26Hz，正落在慢速循环最让人分神的频段。 */
+  animation: globe-ripple 900ms ease-out 1 both;
+}
+/* 两种点位，不是四种。原来城市 #0071e3、工厂 #0062c4 是同一色相的两档，
+   差 12 点明度，在图上读不出区别，只会让人以为是渲染误差。
+   现在：产品主体（城市 / 工厂）用强调色，其余（项目 / 人）退到石墨色阶。 */
+.globe-marker--city .globe-marker-core,
+.globe-marker--factory .globe-marker-core { background: var(--rust); }
+.globe-marker--project .globe-marker-core { background: var(--forest); }
+.globe-marker--member .globe-marker-core,
+.globe-marker--person .globe-marker-core { background: #6e6e73; }
+.globe-marker--person .globe-marker-core::after {
+  content: '';
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.globe-marker-label {
+  display: none;
+  position: absolute;
+  top: calc(50% + var(--dot) / 2 + 8px);
+  left: 50%;
+  max-width: min(180px, 42vw);
+  padding: 3px 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  color: #1d1d1f;
+  background: var(--glass-3);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--specular), var(--glass-edge), 0 2px 6px rgba(0, 0, 0, .10), 0 10px 24px -8px rgba(0, 0, 0, .18);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.globe-marker--labeled .globe-marker-label,
+.globe-marker:hover .globe-marker-label,
+.globe-marker:focus-visible .globe-marker-label { display: block; }
+
+@keyframes globe-ripple {
+  0% { transform: scale(.88); opacity: .55; }
+  70%, 100% { transform: scale(1.34); opacity: 0; }
+}
+
+@media (max-width: 730px) {
+  .industry-map .map-controls { right: 9px; bottom: 26px; }
+  .industry-map .map-controls button { width: 31px; height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .globe-marker-core { transition: none; }
+  .globe-marker--region.globe-marker--labeled .globe-marker-core::after { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .industry-map .map-controls { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .globe-marker-label { background: #fff; }
+}

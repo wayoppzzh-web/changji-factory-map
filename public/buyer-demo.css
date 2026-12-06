@@ -1,0 +1,107 @@
+.buyer-demo-open { border-color: var(--rust); color: var(--rust); }
+
+/* 演示选择器：两段演示原本是两个并排同款按钮，看不出区别。
+   这里一张卡说清「跟谁、几步、看什么」。 */
+.demo-picker { width: min(560px, calc(100% - 24px)); }
+.demo-choices { display: grid; gap: 8px; }
+.demo-choice {
+  display: grid; gap: 4px;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: var(--r-m);
+  background: var(--sheet-2);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .07);
+  transition: background 120ms ease, box-shadow 160ms ease;
+}
+.demo-choice:hover {
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .10), 0 6px 18px -8px rgba(0, 0, 0, .18);
+}
+.demo-choice-tag { font-size: 11px; font-weight: 600; color: var(--rust); }
+.demo-choice strong { font-size: 15px; }
+.demo-choice > span:not(.demo-choice-tag):not(.demo-choice-go) { font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+.demo-choice-go { margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--rust); }
+.cooking-markets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cooking-markets dd { line-height: 1.55; }
+[data-cooking-application] { display: grid; gap: 12px; padding: 16px 20px 52px; }
+.cooking-chat-log { min-height: 11rem; max-height: min(44dvh, 450px); overflow-y: auto; padding: 14px; background: var(--sheet); border: 1px solid var(--rule); }
+.cooking-materials { display: grid; gap: 8px; }
+.cooking-materials details, .cooking-order { padding: 12px; background: var(--sheet-2); border: 1px solid var(--rule); }
+.cooking-order { margin-top: 12px; }
+.cooking-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+[data-cooking-action] { justify-self: start; }
+.rehearsal-scenario { box-sizing: border-box; width: min(640px, calc(100vw - 32px)); max-width: none; }
+.rehearsal-scenario > .dialog-body { display: grid; gap: 14px; padding: 24px; }
+.rehearsal-scenario p { line-height: 1.65; }
+.cooking-materials summary { cursor: pointer; font-weight: 600; }
+.cooking-materials details p, .cooking-reply p { margin-top: 6px; }
+
+.rehearsal-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  pointer-events: none;
+}
+.rehearsal-pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 29px;
+  height: 33px;
+  /* 走 transform 而不是 left/top：后者每帧触发重排，假光标一掉帧就露馅。
+     320ms 略快于原来的 388ms——假动作要快半拍才像真的。 */
+  transform: translate(calc(var(--px, 48vw) - 3px), calc(var(--py, 42vh) - 3px));
+  transition: transform 320ms ease-out;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35));
+}
+.rehearsal-pointer::before {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  clip-path: polygon(0 0, 0 82%, 24% 67%, 41% 100%, 60% 91%, 44% 61%, 78% 59%);
+  content: '';
+}
+.rehearsal-pointer::after {
+  position: absolute;
+  inset: 3px;
+  background: var(--rust);
+  clip-path: polygon(0 0, 0 82%, 24% 67%, 41% 100%, 60% 91%, 44% 61%, 78% 59%);
+  content: '';
+}
+.rehearsal-pointer.is-clicking::before { background: #a8cfff; }
+.rehearsal-pointer.is-clicking::after { background: #0062c4; }
+.rehearsal-controls {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  transform: translateX(-50%);
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+  color: var(--ink);
+  pointer-events: auto;
+}
+.rehearsal-step { flex: 1 1 auto; min-width: 0; padding: 0 5px; }
+.rehearsal-step [data-progress] { color: var(--ink-3); font: 12px var(--mono); }
+.rehearsal-step [data-label] { font-size: 13px; font-weight: 600; }
+.rehearsal-controls a { text-decoration: none; }
+.rehearsal-controls :is(.primary, .secondary) { padding: 5px 7px; }
+@media (max-width: 560px) {
+  .rehearsal-step { flex-basis: calc(100% - 50px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rehearsal-pointer { transition: none; }
+}
