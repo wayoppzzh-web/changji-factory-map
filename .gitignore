@@ -5,3 +5,5 @@
 skills-lock.json
 .DS_Store
 *.log
+docs/cover/raw/
+/public/demo.mp4
