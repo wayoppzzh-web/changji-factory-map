@@ -32,7 +32,7 @@ test('serves the demo, its mock data and filtered factories', async context => {
   const { request } = await fixture(context);
   const homepage = await request('/');
   assert.equal(homepage.status, 200);
-  assert.match(await homepage.text(), /全球产业地图/);
+  assert.match(await homepage.text(), /全球产业合作平台/);
   const bootstrap = await (await request('/api/bootstrap')).json();
   assert.equal(bootstrap.factories.filter(factory => factory.cityId === 'foshan' && factory.industry === 'furniture').length, 10);
   assert.equal(bootstrap.opportunities.length, 15);
